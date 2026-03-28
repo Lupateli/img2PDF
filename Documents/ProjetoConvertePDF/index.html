@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="style.css">
+        <title>Converter Imagem para PDF Online Grátis (JPG, PNG) - Rápido</title>
+        <meta property="og:title" content="Converter Imagem para PDF Online">
+        <meta property="og:description" content="Ferramenta grátis para transformar JPG e PNG em PDF.">
+        <meta property="og:type" content="website">
+        <meta name="description" content="Converta imagens JPG e PNG para PDF online grátis. Rápido, fácil e sem cadastro. Ferramenta simples para transformar imagem em PDF em segundos.">
+        <meta name="keywords" content="imagem para pdf, jpg para pdf, png para pdf, converter imagem em pdf online">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+
+<body>
+<header class="header">
+  <div class="header-container">
+    
+    <div class="logo">
+      <span>Img2PDF</span>
+    </div>
+
+    <nav class="nav">
+      <a href="#">Início</a>
+      <a href="#">Ferramentas</a>
+      <a href="#">Sobre</a>
+    </nav>
+
+    <button class="menu-toggle" onclick="toggleMenu()">
+      ☰
+    </button>
+
+  </div>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#">Início</a>
+    <a href="#">Ferramentas</a>
+    <a href="#">Sobre</a>
+  </div>
+</header>
+
+<script>
+function toggleMenu() {
+  const menu = document.getElementById("mobileMenu");
+  menu.classList.toggle("active");
+}
+</script>
+<div class="container">
+  <h1>Converter Imagem para PDF</h1>
+
+    <p>
+    Converta imagens JPG e PNG em PDF online gratuitamente.
+    Sem instalação, rápido e fácil de usar.
+    </p>
+
+
+  <div id="dropzone">Arraste imagens ou clique aqui</div>
+  <input type="file" id="upload" multiple accept="image/*" hidden>
+
+  <div class="controls">
+    <select id="pageSize">
+      <option value="a4">A4</option>
+      <option value="letter">Carta</option>
+    </select>
+
+    <button onclick="gerarPDF()">Gerar PDF</button>
+  </div>
+
+  <div class="preview" id="preview"></div>
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-bar" id="progressBar"></div>
+</div>
+    <p class="progress-text" id="progressText">0%</p>
+</div>
+<div class="guide-section">
+    <h2>Como converter imagem para PDF?</h2>
+    <ol>
+    <li>Envie sua imagem</li>
+    <li>Ajuste as opções</li>
+    <li>Clique em "Gerar PDF"</li>
+    </ol>
+    <h2>Formatos suportados</h2>
+    <p>JPG, PNG e outros formatos de imagem.</p>
+</div>
+
+
+<footer class="footer">
+
+  <div class="footer-container">
+
+    <div class="footer-about">
+      <h2>Sobre a ferramenta</h2>
+      <p>
+        Esta ferramenta permite converter imagens em PDF de forma rápida e gratuita.
+        Ideal para documentos, trabalhos e arquivos pessoais.
+      </p>
+    </div>
+
+    <div class="footer-links">
+      <a href="#">Início</a>
+      <a href="privacidade.html">Privacidade</a>
+      <a href="termos.html">Termos</a>
+    </div>
+
+    <div class="footer-copy">
+      <p>© 2026 Img2PDF - Todos os direitos reservados</p>
+    </div>
+
+  </div>
+
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+let imagens = [];
+
+const dropzone = document.getElementById("dropzone");
+const input = document.getElementById("upload");
+const preview = document.getElementById("preview");
+
+dropzone.onclick = () => input.click();
+
+dropzone.ondragover = (e) => {
+  e.preventDefault();
+  dropzone.style.background = "#eee";
+};
+
+dropzone.ondragleave = () => {
+  dropzone.style.background = "";
+};
+
+dropzone.ondrop = (e) => {
+  e.preventDefault();
+  dropzone.style.background = "";
+  handleFiles(e.dataTransfer.files);
+};
+
+input.onchange = () => handleFiles(input.files);
+
+function handleFiles(files) {
+  for (let file of files) {
+    const reader = new FileReader();
+
+    reader.onload = (e) => {
+      imagens.push({
+        src: e.target.result,
+        rotation: 0
+      });
+
+      renderPreview();
+    };
+
+    reader.readAsDataURL(file);
+  }
+}
+
+function renderPreview() {
+  preview.innerHTML = "";
+
+  imagens.forEach((img, index) => {
+    const div = document.createElement("div");
+    div.className = "preview-item";
+
+    const image = document.createElement("img");
+    image.src = img.src;
+    image.style.transform = `rotate(${img.rotation}deg)`;
+
+    const rotateBtn = document.createElement("button");
+    rotateBtn.innerText = "Girar";
+    rotateBtn.onclick = () => {
+      imagens[index].rotation += 90;
+      renderPreview();
+    };
+
+    div.appendChild(image);
+    div.appendChild(rotateBtn);
+    preview.appendChild(div);
+  });
+}
+
+async function gerarPDF() {
+  const { jsPDF } = window.jspdf;
+
+  if (imagens.length === 0) {
+    alert("Adicione imagens primeiro!");
+    return;
+  }
+
+  const size = document.getElementById("pageSize").value;
+  const pdf = new jsPDF(size, "mm");
+
+  updateProgress(0);
+
+  for (let i = 0; i < imagens.length; i++) {
+    let img = imagens[i];
+
+    if (i > 0) pdf.addPage();
+
+    const compressed = await compressImage(img.src, 0.7);
+
+    pdf.addImage(compressed, "JPEG", 10, 10, 180, 160, null, "FAST", img.rotation);
+
+    // Atualiza progresso
+    const percent = Math.round(((i + 1) / imagens.length) * 100);
+    updateProgress(percent);
+  }
+
+  pdf.save("arquivo.pdf");
+
+  setTimeout(() => {
+    resetProgress();
+  }, 1000);
+}
+
+function compressImage(src, quality) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = src;
+
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = img.width;
+      canvas.height = img.height;
+
+      ctx.drawImage(img, 0, 0);
+
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+  });
+}
+
+function updateProgress(percent) {
+  const bar = document.getElementById("progressBar");
+  const text = document.getElementById("progressText");
+  const container = document.getElementById("progressContainer");
+
+  container.style.display = "block";
+  text.style.display = "block";
+
+  bar.style.width = percent + "%";
+  text.innerText = percent + "%";
+}
+
+function resetProgress() {
+  const bar = document.getElementById("progressBar");
+  const text = document.getElementById("progressText");
+
+  bar.style.width = "0%";
+  text.innerText = "0%";
+}
+</script>
+
+</body>
+</html>
